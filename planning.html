@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>마지막 승강장 · 시스템 기획서</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbit&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#121a20;--panel:#1b252e;--ink:#e9e4d6;--muted:#9ba5ae;--line:#56697a;--amber:#f0ad45}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Orbit","Apple SD Gothic Neo","Malgun Gothic",sans-serif;line-height:1.7;word-break:keep-all}
+main{max-width:900px;margin:0 auto;padding:40px 20px 80px}
+a{color:var(--amber)}
+h1{font-size:28px;margin:10px 0 4px}
+h2{font-size:20px;margin:40px 0 12px;border-bottom:2px solid var(--line);padding-bottom:6px}
+h3{font-size:16px;margin:22px 0 8px;color:var(--amber)}
+.sub{color:var(--muted);margin:0}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--panel);color:var(--amber);white-space:nowrap}
+ul,ol{padding-left:22px}
+li{margin:3px 0}
+.flow{background:var(--panel);border:2px solid var(--line);padding:14px 16px;font-size:14px}
+</style>
+</head>
+<body>
+<main>
+<a href="./">← 작품 모음으로</a>
+<h1>마지막 승강장 · 시스템 기획서</h1>
+<p class="sub">좀비 아포칼립스 생존 시뮬레이터 · 오민혁</p>
+
+<h2>1. 개요</h2>
+<table>
+  <tr><th>장르</th><td>선택형 생존 시뮬레이션 (인생 시뮬레이터)</td></tr>
+  <tr><th>플랫폼</th><td>웹 브라우저 (HTML5 Canvas, 단일 파일)</td></tr>
+  <tr><th>배경</th><td>지하철 연장 공사 중 깊은 지층의 바이러스가 깨어나 무너진 서울. 생존자들은 빛을 들고 지하철역으로 내려갔다.</td></tr>
+  <tr><th>핵심 재미</th><td>매일 찾아오는 선택이 쌓여 한 사람의 인생이 되고, 그 결과가 엔딩과 인생 기록으로 돌아온다.</td></tr>
+  <tr><th>플레이 시간</th><td>한 인생 약 5~15분 (배속에 따라 다름)</td></tr>
+</table>
+
+<h2>2. 게임 사이클</h2>
+<div class="flow">
+이름 입력 → 인트로 컷신 3장 → <b>“불빛이 새어 나오는 역”</b> (쉘터 합류 / 혼자 생존) →
+하루 루프 반복 (아침 → 낮 → 저녁 → 밤, 페이즈마다 이벤트 판정) → 엔딩 조건 충족 → 엔딩 카드 + 마지막 기록 → 다른 인생 살아보기
+</div>
+
+<h2>3. 시간 시스템</h2>
+<ul>
+  <li>하루 = 40 게임초, 4페이즈(아침·낮·저녁·밤) 각 10초</li>
+  <li>계절: 1~90일 봄 / 91~130일 장마 / 131~180일 폭염 / 181~270일 가을 / 271일~ 겨울</li>
+  <li>배속 1·2·4·8·16×, “다음 결정까지”(48×)는 이벤트가 뜨면 자동 해제</li>
+  <li>이벤트가 떠 있는 동안 시간 정지</li>
+</ul>
+
+<h2>4. 스탯</h2>
+<table>
+  <tr><th>스탯</th><th>범위</th><th>역할</th></tr>
+  <tr><td>체력</td><td>0~100</td><td>0이 되면 “쓰러진 날” 엔딩. 식사로 회복, 탐색·습격·굶주림으로 감소</td></tr>
+  <tr><td>사기</td><td>0~100</td><td>쉘터 분위기. 리더일 때 15 미만이면 반란으로 추방</td></tr>
+  <tr><td>고립감</td><td>0~100</td><td>혼자 생존 시 매일 +1. 100이면 광기 엔딩. 사람을 만나면 감소</td></tr>
+  <tr><td>신뢰도</td><td>0~100</td><td>70 이상이면 리더 추대 이벤트. 20 미만으로 떨어지면 추방 위험</td></tr>
+  <tr><td>소음</td><td>0~100</td><td>시간이 지나면 감소. 60↑ 좀비 증가, 90↑ 밤에 습격 이벤트</td></tr>
+  <tr><td>식량 / 물</td><td>0~</td><td>쉘터는 인원×배급량만큼 매일 소모(요리사 생존 시 효율 1.2배). 혼자일 땐 하루 1</td></tr>
+  <tr><td>백신 진행도</td><td>%</td><td>날짜 / 목표일. 기본 365일, 바이러스 샘플 확보 시 270일로 단축</td></tr>
+</table>
+
+<h2>5. 쉘터 운영 (리더 HUD)</h2>
+<ul>
+  <li>전력 공급 3. 조명·환기·난방 각 1 (폭염엔 환기 2, 겨울엔 난방 2). 초과 시 켤 수 없고, 계절 변화로 초과되면 자동 차단</li>
+  <li>조명 끔 → 사기 −3/일, 밤에 “꺼진 조명” 이벤트 / 환기 끔 → 체력 감소 / 겨울 난방 끔 → 체력·사기 감소</li>
+  <li>배급 절반 → 식량 소모 절반, 회복량·사기 감소</li>
+  <li>저녁 모임 → 사기 +2, 소음 +12</li>
+</ul>
+
+<h2>6. 이벤트</h2>
+<h3>강제 이벤트</h3>
+<table>
+  <tr><th>이벤트</th><th>조건</th></tr>
+  <tr><td>불빛이 새어 나오는 역</td><td>게임 시작 직후 (경로 분기)</td></tr>
+  <tr><td>미열과 기침</td><td>물린 지 2일째 아침</td></tr>
+  <tr><td>리더의 부탁</td><td>쉘터 일반 생존자, 신뢰도 70 이상</td></tr>
+  <tr><td>반란</td><td>리더, 사기 15 미만</td></tr>
+  <tr><td>습격</td><td>밤, 소음 90 이상</td></tr>
+  <tr><td>장마의 밤 / 꺼진 조명</td><td>장마철 밤 / 조명이 꺼진 밤 (확률)</td></tr>
+  <tr><td>대합실의 비명</td><td>동료의 상처를 숨기고 3일 경과 (쉘터에 있을 때)</td></tr>
+</table>
+<h3>랜덤 이벤트 (페이즈별 가중치 추첨, 쿨다운 적용)</h3>
+<ul>
+  <li><b>쉘터</b>: 탐색대 모집, 숨겨진 상처, 셔터를 두드리는 소리, 비어 있는 식량 상자, 저녁의 노래, 승강장의 결혼식, 깊은 선로 너머</li>
+  <li><b>혼자</b>: 물자 찾기, 떠돌이 생존자, 선로의 유령, 누군가 부르는 소리, 쉘터의 탐색대, 라디오</li>
+</ul>
+
+<h2>7. 감염 규칙</h2>
+<ul>
+  <li>탐색·전투 선택지마다 6~12% 확률로 물림. 물린 사실은 화면 테두리와 인물 패널에 표시</li>
+  <li>물린 지 2일째 증상 이벤트, 3일째 감염 엔딩</li>
+</ul>
+
+<h2>8. 엔딩</h2>
+<table>
+  <tr><th>엔딩</th><th>조건</th></tr>
+  <tr><td>생존: 다시 봄</td><td>백신 목표일 도달</td></tr>
+  <tr><td>감염: 마지막 사흘</td><td>물린 지 3일</td></tr>
+  <tr><td>광기: 혼자 남은 목소리</td><td>혼자 생존, 고립감 100</td></tr>
+  <tr><td>히든: 나는 전설이다</td><td>쉘터에 한 번도 가지 않고, 정체를 드러내지 않은 채 90일 생존 + 몰래 3번 이상 도움</td></tr>
+  <tr><td>쓰러진 날</td><td>체력 0</td></tr>
+</table>
+
+<h2>9. 화면 구성 (HUD)</h2>
+<ul>
+  <li>상단: 날짜·계절·페이즈, 하루 진행 바, 시간 조작 버튼</li>
+  <li>왼쪽: 픽셀 초상화(이름으로 생성), 체력·사기/고립감</li>
+  <li>가운데: 지하철역 단면 장면 (계절·시간·조명·소음에 따라 변화), 이벤트 카드</li>
+  <li>오른쪽: 쉘터 현황/은신처, 리더 조작 버튼, 소음·신뢰도·백신 게이지</li>
+  <li>하단: 인생 기록 로그</li>
+</ul>
+</main>
+</body>
+</html>

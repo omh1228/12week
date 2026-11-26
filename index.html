@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>오민혁 · 12주차 과제</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbit&family=Gowun+Batang:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#121a20;--panel:#1b252e;--ink:#e9e4d6;--muted:#9ba5ae;--line:#56697a;--amber:#f0ad45;--teal:#5fb3c0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Orbit","Apple SD Gothic Neo","Malgun Gothic",sans-serif;line-height:1.65;word-break:keep-all}
+main{max-width:980px;margin:0 auto;padding:48px 20px 80px}
+header p{color:var(--muted);margin:4px 0}
+h1{font-size:30px;margin:0 0 6px}
+h2{font-size:20px;margin:48px 0 14px;border-bottom:2px solid var(--line);padding-bottom:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
+.card{background:var(--panel);border:3px solid var(--line);box-shadow:5px 5px 0 var(--line);padding:20px;display:flex;flex-direction:column}
+.card h3{margin:0 0 4px;font-size:21px}
+.card .tag{color:var(--amber);font-size:13px;margin-bottom:10px}
+.card p{margin:0 0 14px;color:#cfd4d6;flex:1}
+.btn{display:inline-block;text-decoration:none;color:#1b1206;background:var(--amber);border:2px solid var(--ink);padding:8px 14px;font-weight:700}
+.btn.ghost{background:transparent;color:var(--ink);margin-left:6px}
+.btn:hover{filter:brightness(1.1)}
+.snow h3{font-family:"Gowun Batang",serif}
+ul{padding-left:20px;margin:0}
+li{margin:4px 0}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--panel);color:var(--amber);white-space:nowrap}
+.note{color:var(--muted);font-size:13px}
+footer{margin-top:60px;color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>12주차 과제 · 작품 모음</h1>
+  <p>신구대학교 게임 · 오민혁</p>
+  <p>디오라마(중간고사)와 좀비 아포칼립스 생존 시뮬레이터를 한 페이지에서 바로 플레이할 수 있습니다.</p>
+</header>
+
+<h2>작품</h2>
+<div class="grid">
+  <article class="card snow">
+    <h3>겨울밤 스노우볼</h3>
+    <div class="tag">3D 디오라마 · 중간고사</div>
+    <p>눈 내리는 겨울밤 오두막을 담은 인터랙티브 스노우볼. 드래그해서 돌려보고, 클릭해 흔들면 눈이 날립니다. 창문·트리·눈사람·굴뚝·받침대를 누르면 각각 반응하고, 오른쪽 패널에서 눈의 양과 시간대를 조절할 수 있어요.</p>
+    <div><a class="btn" href="diorama/">디오라마 보기</a></div>
+  </article>
+  <article class="card">
+    <h3>마지막 승강장</h3>
+    <div class="tag">좀비 아포칼립스 생존 시뮬레이터</div>
+    <p>바이러스로 무너진 서울, 지하철역 아래에서 한 사람의 인생을 살아냅니다. 쉘터에 들어갈지 혼자 살아남을지 고르고, 매일 찾아오는 선택으로 생존·감염·광기·히든 엔딩 중 하나에 이릅니다.</p>
+    <div><a class="btn" href="game/">게임 시작</a><a class="btn ghost" href="planning.html">시스템 기획서</a></div>
+  </article>
+</div>
+
+<h2>완성 목표 (한 사이클)</h2>
+<ul>
+  <li><b>시작</b>: 이름 입력 → 인트로 컷신 3장</li>
+  <li><b>분기</b>: 쉘터에 합류 / 혼자 생존 선택</li>
+  <li><b>생존 루프</b>: 하루 4페이즈(아침·낮·저녁·밤) 진행, 이벤트 선택지로 체력·사기·고립감·식량·소음 변화</li>
+  <li><b>엔딩</b>: 생존 / 감염 / 광기 / 히든 / 쓰러짐 중 하나 → 인생 기록 요약</li>
+  <li><b>재시작</b>: “다른 인생 살아보기”로 처음부터 다시</li>
+</ul>
+
+<h2>조작할 수 있는 HUD</h2>
+<table>
+  <tr><th>시간 조작</th><td>멈춤/계속(Space), 배속 1× ~ 16×, “다음 결정까지” 빨리 감기</td></tr>
+  <tr><th>인물 패널</th><td>체력, 사기(혼자일 때는 고립감) 게이지, 물린 상처 상태 표시</td></tr>
+  <tr><th>쉘터 현황</th><td>사람·식량·물·전력 표시. 리더가 되면 조명/환기/난방 전력 배분, 배급 절반, 저녁 모임을 직접 켜고 끔</td></tr>
+  <tr><th>게이지</th><td>소음, 신뢰도, 백신 진행도</td></tr>
+  <tr><th>인생 기록</th><td>선택과 사건이 날짜별로 쌓이는 로그</td></tr>
+</table>
+
+<h2>무엇을 고쳤나</h2>
+<ul>
+  <li><b>HUD 클릭 누락 수정</b>: 오른쪽 현황판이 0.25초마다 통째로 다시 그려져 전력·배급 버튼 클릭이 가끔 씹히던 문제. 구조가 바뀔 때만 다시 그리고 숫자만 갱신하도록 변경</li>
+  <li><b>감염 이벤트 오류 수정</b>: 동료의 상처를 숨긴 뒤 쉘터를 떠나도 “대합실의 비명” 이벤트가 뜨던 문제 수정</li>
+  <li><b>전력 초과 수정</b>: 계절이 바뀌어 전력 비용이 오르면 공급량(3)을 넘긴 채로 유지되던 문제. 초과 시 난방→환기→조명 순으로 자동 차단하고 기록에 남김</li>
+  <li><b>인원 음수 방지</b>: 연속된 사고로 쉘터 인원이 0 아래로 내려가지 않도록 최소 1명(나) 보장</li>
+  <li><b>웹 배포</b>: 디오라마와 게임을 GitHub Pages 한 사이트로 묶어 링크 하나로 볼 수 있게 정리</li>
+</ul>
+
+<footer>© 2026 오민혁 · 신구대학교 게임</footer>
+</main>
+</body>
+</html>

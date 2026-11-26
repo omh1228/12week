@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>마지막 승강장</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbit&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#e7e1d1; --panel:#f5f1e6; --ink:#22282e; --muted:#5b636b; --line:#2b3944;
+  --amber:#c97d12; --red:#b23a48; --teal:#2a7682; --green:#4b7f39; --track:#d5ceba;
+  color-scheme: light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#121a20; --panel:#1b252e; --ink:#e9e4d6; --muted:#9ba5ae; --line:#56697a;
+    --amber:#f0ad45; --red:#e2647a; --teal:#5fb3c0; --green:#82c063; --track:#2a3640;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121a20; --panel:#1b252e; --ink:#e9e4d6; --muted:#9ba5ae; --line:#56697a;
+  --amber:#f0ad45; --red:#e2647a; --teal:#5fb3c0; --green:#82c063; --track:#2a3640;
+  color-scheme: dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Orbit","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Noto Sans CJK KR",sans-serif;font-size:15px;line-height:1.55}
+button{font:inherit;color:inherit}
+.app{max-width:1240px;margin:0 auto;padding:16px;display:grid;gap:14px;grid-template-columns:250px minmax(0,1fr) 270px;grid-template-areas:"top top top" "left scene right" "log log log"}
+.box{background:var(--panel);border:3px solid var(--line);box-shadow:4px 4px 0 var(--line);padding:14px}
+.top{grid-area:top;display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px}
+.title{font-size:22px;font-weight:700;letter-spacing:.02em;margin:0}
+.when{display:flex;align-items:baseline;gap:10px;min-width:220px}
+.when .day{font-size:28px;font-weight:700}
+.when .meta{color:var(--muted)}
+.dayline{height:8px;width:180px;background:var(--track);border:2px solid var(--line);position:relative}
+.dayline i{position:absolute;inset:0 auto 0 0;background:var(--amber);width:0}
+.ctrls{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+.btn{background:var(--panel);border:2px solid var(--line);padding:5px 10px;cursor:pointer;min-height:34px}
+.btn:hover{background:var(--track)}
+.btn[aria-pressed="true"]{background:var(--line);color:var(--panel)}
+.btn:focus-visible,.choice:focus-visible,.toggle:focus-visible,input:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.left{grid-area:left}
+.right{grid-area:right}
+.scene{grid-area:scene;position:relative;padding:0;overflow:hidden;background:#0d1117;min-height:200px;display:flex;flex-direction:column;justify-content:center}
+canvas{display:block;width:100%;height:auto;image-rendering:pixelated;image-rendering:crisp-edges}
+.portrait{width:96px;height:96px;border:3px solid var(--line);background:var(--track)}
+.who{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+.who h2{margin:0;font-size:20px}
+.who p{margin:0;color:var(--muted);font-size:13px}
+.stat{margin:10px 0}
+.stat .row{display:flex;justify-content:space-between;font-size:13px}
+.bar{height:12px;border:2px solid var(--line);background:var(--track);display:flex;gap:2px;padding:1px}
+.bar span{flex:1;background:transparent}
+.bar span.on{background:var(--c,var(--green))}
+.status{font-size:13px;color:var(--red);min-height:20px;margin-top:6px}
+.right h3,.left h3,.log h3{margin:0 0 8px;font-size:15px}
+.kv{display:flex;justify-content:space-between;font-size:14px;padding:3px 0;border-bottom:2px dotted var(--track)}
+.kv b{font-weight:700}
+.toggles{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.toggle{border:2px solid var(--line);background:var(--panel);padding:4px 8px;cursor:pointer;font-size:13px;min-height:32px}
+.toggle[aria-pressed="true"]{background:var(--amber);color:#1b1206;border-color:var(--line)}
+.toggle:disabled{opacity:.55;cursor:not-allowed}
+.hint{font-size:12px;color:var(--muted);margin:2px 0 8px}
+.log{grid-area:log;max-height:220px;overflow:auto}
+.log ol{list-style:none;margin:0;padding:0}
+.log li{display:grid;grid-template-columns:64px 1fr;gap:10px;padding:5px 0;border-bottom:2px dotted var(--track);font-size:14px}
+.log li .d{color:var(--muted)}
+.overlay{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:14px;background:linear-gradient(to top,rgba(8,10,16,.85),rgba(8,10,16,.25) 60%,rgba(8,10,16,0))}
+.overlay[hidden]{display:none}
+.card{background:var(--panel);color:var(--ink);border:3px solid var(--line);box-shadow:4px 4px 0 var(--line);padding:14px 16px;width:min(560px,100%);max-height:100%;overflow:auto}
+.card h2{margin:0 0 6px;font-size:19px}
+.card p{margin:0 0 10px}
+.choices{display:grid;gap:8px}
+.choice{text-align:left;background:var(--panel);border:2px solid var(--line);padding:8px 10px;cursor:pointer}
+.choice:hover{background:var(--track)}
+.center{align-items:center}
+.start label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+.start input{font:inherit;width:100%;padding:8px;border:2px solid var(--line);background:var(--bg);color:var(--ink);margin-bottom:10px}
+.ending .quote{font-size:17px;border-left:4px solid var(--amber);padding-left:10px;margin:8px 0 12px}
+.ending ul{margin:0 0 12px;padding-left:18px;font-size:14px}
+.caption{color:#f3ead6;font-size:16px;text-shadow:0 2px 0 #000;max-width:560px;width:100%}
+.caption small{display:block;color:#b9b2a2;font-size:12px;margin-top:6px}
+@media (max-width:900px){
+  .app{grid-template-columns:1fr;grid-template-areas:"top" "scene" "left" "right" "log";padding:10px}
+  .scene{min-height:460px}
+  .ctrls{margin-left:0}
+}
+@media (prefers-reduced-motion: reduce){ *{animation:none!important;transition:none!important} }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="box top">
+    <h1 class="title">마지막 승강장</h1>
+    <div class="when">
+      <span class="day" id="dDay">1일째</span>
+      <span class="meta" id="dMeta">봄, 아침</span>
+    </div>
+    <div class="dayline" aria-hidden="true"><i id="dLine"></i></div>
+    <div class="ctrls" role="group" aria-label="시간 조작">
+      <button class="btn" id="bPause" aria-pressed="false">멈춤</button>
+      <button class="btn spd" data-s="1" aria-pressed="true">1×</button>
+      <button class="btn spd" data-s="2" aria-pressed="false">2×</button>
+      <button class="btn spd" data-s="4" aria-pressed="false">4×</button>
+      <button class="btn spd" data-s="8" aria-pressed="false">8×</button>
+      <button class="btn spd" data-s="16" aria-pressed="false">16×</button>
+      <button class="btn" id="bSkip">다음 결정까지</button>
+    </div>
+  </header>
+
+  <aside class="box left" aria-label="인물">
+    <div class="who">
+      <canvas class="portrait" id="pc" width="16" height="16" aria-label="내 인물 초상"></canvas>
+      <div><h2 id="pName">이름 없음</h2><p id="pRole">떠돌이</p></div>
+    </div>
+    <div class="stat"><div class="row"><span>체력</span><b id="vHp">0</b></div><div class="bar" id="barHp" style="--c:var(--green)"></div></div>
+    <div class="stat" id="stMor"><div class="row"><span id="lMor">사기</span><b id="vMor">0</b></div><div class="bar" id="barMor" style="--c:var(--amber)"></div></div>
+    <div class="status" id="pStatus"></div>
+  </aside>
+
+  <section class="box scene" aria-label="장면">
+    <canvas id="cv" width="320" height="180" aria-label="지하철역 단면 장면"></canvas>
+    <div class="overlay center" id="ovStart">
+      <div class="card start">
+        <h2>마지막 승강장</h2>
+        <p>무너진 서울, 지하철역 아래에서 한 사람의 인생을 살아냅니다.</p>
+        <label for="iName">당신의 이름</label>
+        <input id="iName" maxlength="8" placeholder="비워두면 ?로 시작해요" autocomplete="off">
+        <button class="choice" id="bStart">이 사람으로 시작하기</button>
+      </div>
+    </div>
+    <div class="overlay" id="ovCut" hidden><div class="caption" id="cutText"></div></div>
+    <div class="overlay" id="ovEvent" hidden><div class="card" id="evCard"></div></div>
+    <div class="overlay center" id="ovEnd" hidden><div class="card ending" id="endCard"></div></div>
+  </section>
+
+  <aside class="box right" aria-label="현황">
+    <h3 id="rTitle">쉘터 현황</h3>
+    <div id="rBody"></div>
+  </aside>
+
+  <section class="box log" aria-label="인생 기록">
+    <h3>인생 기록</h3>
+    <ol id="logList"></ol>
+  </section>
+</div>
+
+<script>
+(function(){
+'use strict';
+const $ = s => document.querySelector(s);
+const DAY = 40, PHASES = ['아침','낮','저녁','밤'];
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const rnd = Math.random;
+const pick = a => a[Math.floor(rnd()*a.length)];
+function season(d){ return d<=90?'봄': d<=130?'장마': d<=180?'폭염': d<=270?'가을':'겨울'; }
+
+function mulberry(seed){ return function(){ seed|=0; seed=seed+0x6D2B79F5|0; let t=Math.imul(seed^seed>>>15,1|seed); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+function hash(s){ let h=2166136261; for(const ch of s){ h^=ch.charCodeAt(0); h=Math.imul(h,16777619); } return h>>>0; }
+
+const SKIN=['#f1c9a5','#e0ac7e','#c98d63','#a86f4c'];
+const HAIR=['#1f1a17','#3b2a20','#6b4a2e','#2a2a33','#8a8a8a','#b7462f'];
+const SHIRT=['#2a7682','#b23a48','#4b7f39','#c97d12','#5a4f8a','#3d4a57','#7a5b3a'];
+const PANTS=['#2b3944','#3d3430','#25303a','#4a4a4a'];
+function palette(seed, zombie){
+  const r=mulberry(seed);
+  return { skin: zombie?'#8fa37a':SKIN[Math.floor(r()*SKIN.length)], hair: HAIR[Math.floor(r()*HAIR.length)], shirt: zombie?'#4b5a48':SHIRT[Math.floor(r()*SHIRT.length)], pants: PANTS[Math.floor(r()*PANTS.length)], style: Math.floor(r()*4), bg: ['#d5ceba','#c7d3cf','#d8c6b8','#c9c6d6'][Math.floor(r()*4)] };
+}
+function px(c,x,y,w,h,col){ c.fillStyle=col; c.fillRect(x,y,w,h); }
+
+function drawPortrait(cv, seed, opt){
+  opt=opt||{};
+  const c=cv.getContext('2d'), p=palette(seed, opt.zombie);
+  c.clearRect(0,0,16,16); px(c,0,0,16,16,p.bg);
+  px(c,3,12,10,4,p.shirt); px(c,6,11,4,1,p.skin);
+  px(c,4,4,8,7,p.skin);
+  if(p.style===0){ px(c,4,2,8,2,p.hair); px(c,3,3,1,4,p.hair); px(c,12,3,1,4,p.hair); px(c,4,4,8,1,p.hair); }
+  else if(p.style===1){ px(c,4,2,8,2,p.hair); px(c,3,3,1,9,p.hair); px(c,12,3,1,9,p.hair); px(c,4,4,3,1,p.hair); px(c,9,4,3,1,p.hair); }
+  else if(p.style===2){ px(c,3,2,10,2,'#3d4a57'); px(c,3,4,11,1,'#2b3944'); }
+  else { px(c,4,3,8,1,p.hair); px(c,4,4,1,1,p.hair); px(c,11,4,1,1,p.hair); }
+  const eye = opt.zombie ? '#c0392b' : '#1b1b1b';
+  px(c,6,7,1,1,eye); px(c,9,7,1,1,eye);
+  px(c,7,9,2,1, opt.zombie ? '#3a2a2a' : '#8a4b3b');
+  if(opt.hurt){ px(c,10,13,2,1,'#b23a48'); }
+}
+function drawPerson(c,x,y,p,zombie){
+  px(c,x+1,y,3,1,zombie?'#55634c':p.hair);
+  px(c,x+1,y+1,3,2,p.skin);
+  px(c,x,y+3,5,4,p.shirt);
+  if(zombie){ px(c,x+5,y+3,2,1,p.skin); px(c,x+2,y+6,2,1,'#2d332a'); }
+  px(c,x+1,y+7,1,3,p.pants); px(c,x+3,y+7,1,3,p.pants);
+}
+
+const NPCS = [
+  {id:'leader', name:'강도윤', role:'리더격 인물'},
+  {id:'heart', name:'박순례', role:'정신적 지주'},
+  {id:'cook', name:'이만석', role:'요리사'},
+  {id:'hands', name:'최예린', role:'손재주 좋은 인물'},
+  {id:'soldier', name:'한태오', role:'특수부대 출신'},
+  {id:'medic', name:'서지안', role:'의료 담당'},
+  {id:'scout', name:'윤재하', role:'탐색꾼'}
+];
+
+let S = null;
+function newState(name){
+  return {
+    name, seed: hash(name||'무명'), started:false, ended:false,
+    day:1, t:0, phase:0, speed:1, paused:false, skip:false,
+    route:'outside', role:'member', everShelter:false, revealed:false,
+    hp:85, morale:55, isolation:0, trust:30,
+    food:60, water:40, pop:8, soloFood:8,
+    power:{light:true, vent:true, heat:false}, ration:'full', gather:true,
+    noise:10, bitten:0, secret:0, helps:0, soloDays:0, married:false,
+    sample:false, target:365, done:{}, alive:Object.fromEntries(NPCS.map(n=>[n.id,true])),
+    event:null, log:[], monsoonNight:false, cool:{}
+  };
+}
+function log(text){ S.log.unshift({d:S.day, s:season(S.day), text}); if(S.log.length>300) S.log.pop(); renderLog(); }
+
+function powerCost(k){ const s=season(S.day); if(k==='vent' && s==='폭염') return 2; if(k==='heat' && s==='겨울') return 2; return 1; }
+function powerUsed(){ return ['light','vent','heat'].reduce((a,k)=>a+(S.power[k]?powerCost(k):0),0); }
+const SUPPLY = 3;
+function dailyNeed(){ const cook = S.alive.cook?1.2:1; return S.pop*(S.ration==='half'?0.5:1)/cook; }
+
+/* ---------- daily rules ---------- */
+function newDay(){
+  S.day++;
+  const s = season(S.day), prev = season(S.day-1);
+  if(s!==prev){ log(`${s}이 왔다.` + ({장마:' 비가 그치지 않는다.',폭염:' 지하에도 열기가 내려온다.',가을:' 낙엽이 발소리를 키운다.',겨울:' 눈 위에 발자국이 남는다.'}[s]||'')); S.monsoonNight=false; }
+  if(S.route==='shelter'){
+    const need = dailyNeed();
+    if(S.food >= need){ S.food -= need; S.hp += S.ration==='half'?2:7; if(S.ration==='half') S.morale -= 2; }
+    else { S.food = 0; S.hp -= 15; S.morale -= 5; log('식량이 바닥나 모두가 굶었다.'); }
+    S.food += S.alive.scout||S.alive.soldier ? 4 : 2;
+    S.water += (s==='장마'?5:3) - S.pop*0.4;
+    if(S.water<0){ S.water=0; S.hp-=10; }
+    if(!S.power.light) S.morale -= 3;
+    if(!S.power.vent) S.hp -= (s==='폭염'?6:3);
+    if(s==='겨울' && !S.power.heat){ S.hp -= 4; S.morale -= 3; }
+    if(s==='장마') S.food *= 0.97;
+    S.morale += (55 - S.morale)*0.03;
+  } else if(S.route==='solo'){
+    S.soloDays++;
+    if(S.soloFood>=1){ S.soloFood -= 1; S.hp += 6; } else { S.hp -= 15; log('먹을 것이 없어 하루를 굶었다.'); }
+    S.water = Math.max(0, S.water + (s==='장마'?2:0.5) - 0.6);
+    S.isolation += 1;
+    if(s==='겨울') S.hp -= 2;
+  }
+  if(S.route==='shelter'){ for(const k of ['heat','vent','light']){ if(powerUsed()<=SUPPLY) break; if(S.power[k]){ S.power[k]=false; log(`전력이 모자라 ${({light:'조명',vent:'환기',heat:'난방'})[k]}이 꺼졌다.`); } } }
+  clampAll();
+  if(S.secret && S.day>=S.secret+3){ if(S.route==='shelter') queue(EV.turned()); S.secret=0; }
+  checkEnd();
+}
+function clampAll(){
+  S.hp=clamp(S.hp,0,100); S.morale=clamp(S.morale,0,100); S.isolation=clamp(S.isolation,0,100);
+  S.trust=clamp(S.trust,0,100); S.pop=Math.max(1,S.pop); S.noise=clamp(S.noise,0,100); S.food=Math.max(0,S.food); S.soloFood=Math.max(0,S.soloFood); S.water=Math.max(0,S.water);
+}
+function bite(p){ if(!S.bitten && rnd()<p){ S.bitten=S.day; return true; } return false; }
+
+function onPhase(ph){
+  if(S.event||S.ended) return;
+  const forced = forcedEvent(ph);
+  if(forced){ queue(forced); return; }
+  if(ph===2){
+    if(S.route==='shelter' && S.gather){ S.morale+=2; S.noise+=12; }
+    if(S.route==='solo') S.isolation += 0;
+  }
+  const chance=[0.3,0.35,0.2,0.25][ph];
+  if(rnd()<chance){ const e=randomEvent(ph); if(e) queue(e); }
+}
+function forcedEvent(ph){
+  if(S.route==='outside' && !S.done.found) return EV.found();
+  if(ph===0 && S.bitten && S.day===S.bitten+2 && !S.done.symptom){ S.done.symptom=true; return EV.symptom(); }
+  if(ph===0 && S.route==='shelter' && S.role==='member' && S.trust>=70 && !S.done.nominate){ S.done.nominate=true; return EV.nominate(); }
+  if(ph===0 && S.route==='shelter' && S.role==='leader' && S.morale<15){ return EV.rebellion(); }
+  if(ph===3 && S.noise>=90) return EV.raid();
+  if(ph===3 && S.route==='shelter' && season(S.day)==='장마' && !S.monsoonNight && rnd()<0.4){ S.monsoonNight=true; return EV.monsoon(); }
+  if(ph===3 && S.route==='shelter' && !S.power.light && rnd()<0.35) return EV.dark();
+  return null;
+}
+const POOL = [
+  {id:'scout', when:1, route:'shelter', w:3, cd:3},
+  {id:'wound', when:1, route:'shelter', w:2, once:true, cond:()=>S.day>=8 && S.alive.scout},
+  {id:'newcomers', when:0, route:'shelter', w:1, cd:15, cond:()=>S.pop<20},
+  {id:'theft', when:3, route:'shelter', w:3, cond:()=>S.food/Math.max(1,dailyNeed())<3 || S.morale<40},
+  {id:'song', when:2, route:'shelter', w:2},
+  {id:'wedding', when:0, route:'shelter', w:2, once:true, cond:()=>S.day>=30 && S.morale>=50},
+  {id:'sample', when:0, route:'shelter', w:2, cond:()=>S.day>=60 && !S.sample && S.hp>=50},
+  {id:'forage', when:1, route:'solo', w:3, cd:2},
+  {id:'wanderer', when:0, route:'solo', w:2},
+  {id:'ghost', when:3, route:'solo', w:3, cond:()=>S.isolation>=40},
+  {id:'voices', when:3, route:'solo', w:2, cond:()=>S.isolation>=70},
+  {id:'patrol', when:0, route:'solo', w:1, cond:()=>S.soloDays>=10},
+  {id:'radio', when:2, route:'solo', w:1}
+];
+function randomEvent(ph){
+  const el = POOL.filter(e=>e.when===ph && e.route===S.route && !(e.once && S.done[e.id]) && !(S.cool[e.id] && S.day-S.cool[e.id] < (e.cd||5)) && (!e.cond || e.cond()));
+  if(!el.length) return null;
+  let tot = el.reduce((a,e)=>a+e.w,0), r=rnd()*tot;
+  for(const e of el){ r-=e.w; if(r<=0){ if(e.once) S.done[e.id]=true; S.cool[e.id]=S.day; return EV[e.id](); } }
+  return null;
+}
+
+/* ---------- events ---------- */
+const days = () => Math.floor(S.food/Math.max(0.1,dailyNeed()));
+const EV = {
+  found: () => ({ title:'불빛이 새어 나오는 역', text:'사흘을 헤맨 끝에, 셔터가 반쯤 내려간 지하철역 입구에서 희미한 불빛을 발견했다. 안에서 누군가 낮게 묻는다. “물린 데 없지?”', choices:[
+    {label:'상처가 없다는 걸 보여주고 들어간다', act:()=>{ S.done.found=true; S.route='shelter'; S.everShelter=true; log('지하철역 쉘터에 들어갔다. 리더 강도윤이 손전등으로 팔을 비춰 보았다.'); return '경비가 팔과 목을 꼼꼼히 비춰 본 뒤 셔터를 들어 올렸다. 대합실에는 일곱 명이 모여 있었다.'; }},
+    {label:'아무도 믿을 수 없다. 혼자 살아남는다', act:()=>{ S.done.found=true; S.route='solo'; log('쉘터를 등지고 버려진 승강장 끝에 혼자 자리를 잡았다.'); return '불빛을 뒤로하고 다른 역으로 내려갔다. 선로 끝 기계실이 오늘부터 나의 은신처다.'; }}
+  ]}),
+  scout: () => ({ title:'탐색대 모집', text:`식량이 ${days()}일분 남았다. 한태오가 지상 마트로 나갈 사람을 찾는다.`, choices:[
+    {label:'지원한다', act:()=>{ S.hp-=12; S.noise+=5; const g=10+Math.floor(rnd()*10); S.food+=g; S.trust+=6; if(bite(0.08)){ log('탐색에서 돌아오는 길, 팔에서 이빨 자국을 발견했다. 아무에게도 말하지 않았다.'); return `식량 ${g}배급을 챙겨 돌아왔다. 그런데 돌아오는 길에 팔에 이빨 자국이 남았다. 아무도 보지 못했다.`; } log(`탐색대로 나가 식량 ${g}배급을 구해 왔다.`); return `무사히 돌아왔다. 식량 ${g}배급을 구했고, 사람들이 당신을 다시 보기 시작했다.`; }},
+    {label:'남아서 쉘터 일을 돕는다', act:()=>{ S.hp+=3; S.trust+=2; return '대합실의 무너진 선반을 고치며 하루를 보냈다.'; }}
+  ]}),
+  wound: () => ({ title:'숨겨진 상처', text:'탐색에서 돌아오는 길, 윤재하의 종아리에 이빨 자국이 보였다. 본 사람은 당신뿐이다. “사흘만… 사흘만 모른 척해줘.”', choices:[
+    {label:'리더에게 알린다', act:()=>{ S.trust+=20; S.morale-=5; S.pop-=1; S.alive.scout=false; log('윤재하가 물린 사실을 리더에게 알렸다. 그는 그날 밤 쉘터를 떠났다.'); return '강도윤은 고개를 끄덕였다. 윤재하는 아무 말 없이 셔터 밖으로 나갔다. 사람들이 당신을 믿기 시작했다.'; }},
+    {label:'모른 척해준다', act:()=>{ S.secret=S.day; log('윤재하의 상처를 비밀로 하기로 했다.'); return '당신은 고개를 끄덕였다. 윤재하는 소매를 내리고 대합실 구석으로 갔다.'; }},
+    {label:'함께 선로로 떠난다', act:()=>{ S.route='solo'; S.pop-=1; S.alive.scout=false; S.soloFood=6; S.isolation=10; log('윤재하와 함께 선로를 따라 쉘터를 떠났다. 세 번째 밤, 그를 묻어주었다.'); return '둘은 선로를 따라 걸었다. 세 번째 밤, 당신은 그를 묻어주었다. 이제 혼자다.'; }}
+  ]}),
+  turned: () => ({ title:'대합실의 비명', text:'새벽, 대합실 구석에서 비명이 울렸다. 윤재하였던 것이 일어나 있었다.', choices:[
+    {label:'사람들을 깨워 함께 막는다', act:()=>{ S.morale-=25; S.pop-=2; S.alive.scout=false; S.noise+=30; let out=''; if(rnd()<0.5){ S.trust-=40; out=' 누군가 당신이 알고 있었다고 말했다.'; log('윤재하의 상처를 숨긴 사실이 드러났다.'); } else log('윤재하가 변이해 두 사람을 잃었다.'); if(S.trust<20 && S.route==='shelter'){ return expel('비밀을 지킨 대가로 쉘터에서 쫓겨났다.'); } return '두 사람을 잃었다.'+out; }}
+  ]}),
+  newcomers: () => ({ title:'셔터를 두드리는 소리', text:'모녀로 보이는 두 사람이 셔터 밖에서 문을 두드린다. 식량은 '+days()+'일분 남았다.', choices:[
+    {label:'받아들인다', act:()=>{ S.pop+=2; S.morale+=4; S.trust+=3; log('셔터 밖의 두 사람을 받아들였다.'); return '아이가 대합실을 신기한 듯 둘러보았다. 먹여야 할 입이 둘 늘었다.'; }},
+    {label:'돌려보낸다', act:()=>{ S.morale-=4; log('셔터 밖의 두 사람을 돌려보냈다.'); return '두드리는 소리가 멎었다. 그날 밤 대합실은 유난히 조용했다.'; }}
+  ]}),
+  theft: () => ({ title:'비어 있는 식량 상자', text:'아침에 세어 보니 식량 상자 하나가 비어 있다. 범인은 요리사 옆자리에서 자던 청년이다.', choices:[
+    {label:'모두 앞에서 책임을 묻는다', act:()=>{ S.morale-=6; S.trust+=4; S.food-=2; log('식량 도둑에게 모두 앞에서 책임을 물었다.'); return '청년은 고개를 숙였다. 규칙은 지켜졌지만 분위기는 차가워졌다.'; }},
+    {label:'조용히 넘어간다', act:()=>{ S.morale+=2; S.trust-=3; S.food-=4; return '아무 일도 없었던 것처럼 하루가 시작됐다. 상자는 여전히 비어 있다.'; }}
+  ]}),
+  song: () => ({ title:'저녁의 노래', text:'박순례가 대합실에서 낮게 노래를 부르기 시작한다. 사람들이 하나둘 따라 부른다.', choices:[
+    {label:'함께 부른다', act:()=>{ S.morale+=8; S.noise+=15; log('대합실에서 다 함께 노래를 불렀다.'); return '오랜만에 웃음소리가 났다. 출입구 쪽에서 무언가 긁는 소리도 들렸다.'; }},
+    {label:'목소리를 낮추자고 말한다', act:()=>{ S.morale-=3; S.noise-=10; return '노래는 허밍이 되었다가 곧 멈췄다.'; }}
+  ]}),
+  wedding: () => ({ title:'승강장의 결혼식', text:'최예린과 한태오가 결혼하겠다고 말한다. 반지는 전선을 감아 만들었다.', choices:[
+    {label:'성대하게 축하한다', act:()=>{ S.married=true; S.morale+=15; S.noise+=20; log('승강장에서 최예린과 한태오의 결혼식이 열렸다.'); return '박수 소리가 승강장을 울렸다. 오늘만큼은 모두가 내일을 이야기했다.'; }},
+    {label:'조촐하게 치른다', act:()=>{ S.married=true; S.morale+=8; log('최예린과 한태오가 조촐하게 결혼했다.'); return '촛불 하나를 켜고 짧은 약속을 나눴다.'; }}
+  ]}),
+  sample: () => ({ title:'깊은 선로 너머', text:'서지안이 말한다. “바이러스 원본이 공사 구간 깊은 곳에 있다면, 백신을 훨씬 빨리 만들 수 있어요.”', choices:[
+    {label:'깊은 선로로 내려간다', act:()=>{ S.done.sample=true; S.hp-=30; S.noise+=10; const b=bite(0.12); if(rnd()<0.55){ S.sample=true; S.target=270; log('깊은 선로에서 바이러스 원본 샘플을 구해 왔다. 백신이 앞당겨진다.'); return '빛을 피해 웅크린 좀비들 사이를 지나 샘플을 손에 넣었다.'+(b?' 그러나 손목에 이빨 자국이 남았다.':''); } log('깊은 선로까지 내려갔지만 빈손으로 돌아왔다.'); return '공사 구간은 무너져 있었다. 빈손으로 돌아왔다.'+(b?' 손목에 이빨 자국이 남았다.':''); }},
+    {label:'아직은 때가 아니다', act:()=>'서지안은 지도를 접었다. “언젠가는 가야 해요.”' }
+  ]}),
+  raid: () => ({ title:'습격', text:'소음을 따라 몰려든 좀비들이 출입구 셔터를 밀어붙인다.', choices:[
+    {label:'큰 소리로 멈추게 한다', act:()=>{ S.hp-=15; S.noise=60; const lost = S.route==='shelter' && rnd()<0.4; if(lost){ S.pop-=1; S.morale-=8; } log('습격 때 큰 소리로 좀비를 멈추게 했다.'+(lost?' 한 사람을 잃었다.':'')); return '좀비들이 3초 동안 굳었다. 그 사이 셔터를 내렸지만, 곧 세 배가 몰려왔다.'+(lost?' 한 사람이 돌아오지 못했다.':''); }},
+    {label:'물을 뿌려 출입구를 막는다', act:()=>{ S.water=Math.max(0,S.water-10); S.hp-=8; S.noise=50; log('물을 뿌려 습격을 막아냈다.'); return '물을 피해 좀비들이 물러났다. 식수 통이 가벼워졌다.'; }}
+  ]}),
+  monsoon: () => ({ title:'장마의 밤', text:'비를 피한 지상 좀비들이 출입구로 몰려 내려온다. 갓 내려온 것들이라 조명을 무서워하지 않는다. 승강장에는 물이 차오른다.', choices:[
+    {label:'마실 물을 출입구에 뿌린다', act:()=>{ S.water=Math.max(0,S.water-15); S.noise-=20; log('장마의 밤, 마실 물로 출입구를 지켰다.'); return '좀비들이 물러났다. 장마가 끝나기 전에 식수가 버틸지 모르겠다.'; }},
+    {label:'사람들을 가장 깊은 승강장으로 옮긴다', act:()=>{ S.noise-=30; S.hp-=10; log('장마의 밤, 모두를 깊은 승강장으로 옮겼다.'); return '소리는 멀어졌지만 발목까지 물이 찼다.'; }},
+    {label:'지친 경비를 그대로 세운다', act:()=>{ S.hp-=12; const l=rnd()<0.3; if(l){ S.pop-=1; S.morale-=10; } log('장마의 밤, 출입구를 지켜냈다.'+(l?' 경비 한 명을 잃었다.':'')); return l?'새벽에 교대하러 갔을 때, 경비는 자리에 없었다.':'출입구는 지켜졌다. 경비는 그대로 쓰러져 잠들었다.'; }}
+  ]}),
+  dark: () => ({ title:'꺼진 조명', text:'조명이 꺼진 선로 쪽에서 무언가 기어 오는 소리가 난다. 지하 좀비들은 빛을 피하지만, 지금은 어둠뿐이다.', choices:[
+    {label:'손전등을 들고 쫓아낸다', act:()=>{ S.hp-=8; const b=bite(0.06); log('손전등으로 선로의 좀비를 쫓아냈다.'); return b?'빛에 놀라 물러났지만, 한 마리가 손등을 물었다.':'빛을 비추자 그것들은 비명을 지르며 어둠 속으로 물러났다.'; }},
+    {label:'오늘 밤만 환기를 끄고 조명을 켠다', act:()=>{ S.hp-=5; S.morale+=2; return '조명이 다시 켜졌다. 공기가 무거워졌다.'; }}
+  ]}),
+  nominate: () => ({ title:'리더의 부탁', text:'다리를 다친 강도윤이 당신을 부른다. “이제 네가 사람들을 이끌어줘.”', choices:[
+    {label:'맡는다', act:()=>{ S.role='leader'; S.morale+=5; log('강도윤에게서 쉘터의 리더 자리를 넘겨받았다.'); return '이제 식량 배급, 전력 배분, 저녁 모임을 당신이 정한다. 오른쪽 현황판에서 조정할 수 있다.'; }},
+    {label:'아직은 아니다', act:()=>{ S.trust-=10; return '강도윤은 씁쓸하게 웃었다. “언젠가는 네 차례가 올 거야.”'; }}
+  ]}),
+  rebellion: () => ({ title:'반란', text:'굶주림과 어둠에 지친 사람들이 대합실에 모였다. “이제 당신을 따를 수 없어.”', choices:[
+    {label:'짐을 챙겨 떠난다', act:()=>expel('사기가 무너져 리더 자리에서 쫓겨났다.') }
+  ]}),
+  symptom: () => ({ title:'미열과 기침', text:'물린 지 이틀. 미열이 오르고 기침이 멎지 않는다. 남은 시간은 하루뿐이다.', choices:[
+    {label:'사실을 털어놓는다', act:()=>{ log('물린 사실을 털어놓았다.'); return S.route==='shelter'?'서지안이 조용히 손을 잡아주었다. 사람들은 당신을 격리실로 옮겼다.':'아무도 없는 은신처에서, 일기장에 사실을 적었다.'; }},
+    {label:'끝까지 숨긴다', act:()=>{ log('물린 사실을 끝까지 숨기기로 했다.'); return '소매를 내리고 평소처럼 웃었다.'; }}
+  ]}),
+  forage: () => ({ title:'물자 찾기', text:`은신처에 남은 식량은 ${Math.floor(S.soloFood)}일분이다.`, choices:[
+    {label:'지상으로 나간다', act:()=>{ S.hp-=10; S.noise+=8; const g=3+Math.floor(rnd()*4); S.soloFood+=g; const b=bite(0.07); log(`지상에서 식량 ${g}일분을 구했다.`+(b?' 팔에 이빨 자국이 남았다.':'')); return `편의점 창고에서 ${g}일분을 챙겼다.`+(b?' 도망치다 팔을 물렸다.':''); }},
+    {label:'은신처에 머문다', act:()=>{ S.hp+=3; S.isolation+=1; return '하루 종일 천장의 물자국을 세었다.'; }}
+  ]}),
+  wanderer: () => ({ title:'떠돌이 생존자', text:'선로 건너편에 배낭을 멘 생존자가 앉아 있다. 아직 당신을 보지 못했다.', choices:[
+    {label:'말을 건다', act:()=>{ S.isolation-=30; S.revealed=true; log('떠돌이 생존자와 처음으로 이야기를 나눴다.'); return '그는 깜짝 놀랐다가 웃었다. 오랜만에 사람 목소리를 들었다.'; }},
+    {label:'몰래 식량을 두고 간다', act:()=>{ S.soloFood-=2; S.helps++; log('떠돌이 생존자의 배낭 옆에 몰래 식량을 두고 왔다.'); return '그가 깨어났을 때, 배낭 옆에는 통조림 두 개가 놓여 있었다.'; }},
+    {label:'숨어서 지나간다', act:()=>{ S.isolation+=2; return '그의 기침 소리가 멀어질 때까지 숨을 죽였다.'; }}
+  ]}),
+  ghost: () => ({ title:'선로의 유령', text:'어둠 속에서 소리가 난다. 환청인지 진짜인지 모르겠다. 따라가 보니 다른 역의 생존자들이 좀비에게 둘러싸여 있다.', choices:[
+    {label:'큰 소리로 좀비를 유인하고 숨는다', act:()=>{ S.helps++; S.hp-=15; S.noise=80; log('큰 소리로 좀비를 유인해 낯선 생존자들을 구했다. 그들은 당신의 얼굴을 보지 못했다.'); return '좀비들이 3초 동안 멈췄다가 당신 쪽으로 몰려왔다. 선로 틈으로 간신히 빠져나왔다. 멀리서 누군가 “선로의 유령”이라고 말했다.'; }},
+    {label:'모습을 드러내고 함께 싸운다', act:()=>{ S.isolation-=40; S.revealed=true; S.hp-=10; log('낯선 생존자들과 함께 싸웠다. 처음으로 이름을 말했다.'); return '함께 싸운 뒤 그들은 당신의 이름을 물었다.'; }},
+    {label:'못 본 척 지나간다', act:()=>{ S.isolation+=3; log('선로에서 들린 비명을 외면했다.'); return '비명이 멀어졌다. 오늘 밤은 쉽게 잠들지 못할 것이다.'; }}
+  ]}),
+  voices: () => ({ title:'누군가 부르는 소리', text:'기계실 밖에서 누군가 당신의 이름을 부른다. 이 근처에 당신의 이름을 아는 사람은 없다.', choices:[
+    {label:'문을 열고 확인한다', act:()=>{ if(rnd()<0.5){ S.hp-=15; S.noise+=20; return '문 앞에는 좀비가 서 있었다. 간신히 문을 닫았다.'; } return '아무도 없었다. 소리는 머릿속에서 계속 울렸다.'; }},
+    {label:'귀를 막고 잠든다', act:()=>{ S.isolation+=2; return '아침까지 이름을 부르는 소리가 멈추지 않았다.'; }}
+  ]}),
+  patrol: () => ({ title:'쉘터의 탐색대', text:'지하철역 쉘터의 탐색대가 은신처 근처를 지나간다. 한태오가 당신을 알아보고 손짓한다.', choices:[
+    {label:'따라간다', act:()=>{ S.route='shelter'; S.everShelter=true; S.trust=15; S.pop+=1; S.isolation=0; log('혼자 지내던 끝에 쉘터의 탐색대를 따라갔다.'); return '외부인이라 경계하는 눈빛이 많았지만, 바깥 지리를 묻는 사람도 있었다.'; }},
+    {label:'고개를 젓는다', act:()=>{ S.isolation+=2; return '탐색대는 어깨를 으쓱하고 떠났다.'; }}
+  ]}),
+  radio: () => ({ title:'라디오', text:'잡음 사이로 목소리가 들린다. “백신 연구는… 계속되고 있습니다…”', choices:[
+    {label:'끝까지 듣는다', act:()=>{ S.isolation-=5; log('라디오에서 백신 연구 소식을 들었다.'); return '잡음뿐이었지만, 누군가 아직 살아 있다는 사실이 위로가 되었다.'; }}
+  ]})
+};
+function expel(why){ S.route='solo'; S.role='member'; S.soloFood=4; S.isolation=Math.max(S.isolation,10); log(why); return '셔터가 등 뒤에서 내려갔다. 이제 혼자다.'; }
+
+/* ---------- endings ---------- */
+const ENDINGS = {
+  survive:{t:'생존 엔딩: 다시 봄', q:'백신이 완성되었다. 셔터를 올리자 봄 햇살이 계단을 타고 내려왔다.'},
+  infected:{t:'감염 엔딩: 마지막 사흘', q:'물린 지 사흘째 밤. 당신은 당신이 아닌 것이 되었다.'},
+  madness:{t:'광기 엔딩: 혼자 남은 목소리', q:'선로 끝 기계실에서, 당신은 끝없이 누군가와 대화를 나눈다.'},
+  hidden:{t:'히든 엔딩: 나는 전설이다', q:'누구나 당신을 알지만, 누구도 당신을 모른다.'},
+  fallen:{t:'쓰러진 날', q:'더는 일어날 힘이 없었다. 당신이 버틴 날들은 여기까지다.'}
+};
+function checkEnd(){
+  if(S.ended) return;
+  let k=null;
+  if(S.hp<=0) k='fallen';
+  else if(S.bitten && S.day>=S.bitten+3) k='infected';
+  else if(S.route==='solo' && S.isolation>=100) k='madness';
+  else if(S.route==='solo' && !S.everShelter && !S.revealed && S.soloDays>=90 && S.helps>=3) k='hidden';
+  else if(S.day>=S.target) k='survive';
+  if(k) finish(k);
+}
+function finish(k){
+  S.ended=true; S.event=null; $('#ovEvent').hidden=true;
+  const e=ENDINGS[k];
+  log(e.t.split(':')[0]+'에 이르렀다.');
+  const lines=S.log.slice(0,8).reverse().map(l=>`<li>${l.d}일째, ${esc(l.text)}</li>`).join('');
+  $('#endCard').innerHTML = `<h2>${e.t}</h2><p class="quote">${e.q}</p><p>${esc(S.name)}은(는) ${S.day}일을 살았다.${S.helps?` 몰래 도운 사람: ${S.helps}번.`:''}</p><h3>마지막 기록</h3><ul>${lines}</ul><button class="choice" id="bAgain">다른 인생 살아보기</button>`;
+  $('#ovEnd').hidden=false;
+  $('#bAgain').onclick=()=>{ $('#ovEnd').hidden=true; $('#ovStart').hidden=false; $('#iName').value=''; $('#iName').focus(); };
+}
+
+/* ---------- event UI ---------- */
+function esc(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function queue(e){
+  S.event=e; S.skip=false; setSkip();
+  const card=$('#evCard');
+  card.innerHTML=`<h2>${esc(e.title)}</h2><p>${esc(e.text)}</p><div class="choices">${e.choices.map((c,i)=>`<button class="choice" data-i="${i}">${esc(c.label)}</button>`).join('')}</div>`;
+  $('#ovEvent').hidden=false;
+  card.querySelectorAll('.choice').forEach(b=>b.onclick=()=>{
+    const res=e.choices[+b.dataset.i].act(); clampAll(); render();
+    card.innerHTML=`<h2>${esc(e.title)}</h2><p>${esc(res)}</p><div class="choices"><button class="choice" id="bCont">계속</button></div>`;
+    const c=$('#bCont'); c.focus();
+    c.onclick=()=>{ $('#ovEvent').hidden=true; S.event=null; checkEnd(); };
+  });
+  const first=card.querySelector('.choice'); if(first) first.focus();
+}
+
+/* ---------- panels ---------- */
+function bar(el, v, c){ const n=20, on=Math.round(v/100*n); el.innerHTML=Array.from({length:n},(_,i)=>`<span class="${i<on?'on':''}"></span>`).join(''); if(c) el.style.setProperty('--c',c); }
+function renderLog(){ $('#logList').innerHTML = S.log.map(l=>`<li><span class="d">${l.d}일째</span><span>${esc(l.text)}</span></li>`).join(''); }
+function render(){
+  if(!S) return;
+  const s=season(S.day);
+  $('#dDay').textContent=S.day+'일째';
+  $('#dMeta').textContent=s+', '+PHASES[S.phase];
+  $('#dLine').style.width=(S.t/DAY*100)+'%';
+  $('#pName').textContent=S.name;
+  $('#pRole').textContent = S.route==='outside'?'떠돌이': S.route==='solo'?'혼자 생존자': S.role==='leader'?'쉘터의 리더':'일반 생존자';
+  $('#vHp').textContent=Math.round(S.hp); bar($('#barHp'),S.hp, S.hp<20?'var(--red)':'var(--green)');
+  if(S.route==='solo'){ $('#lMor').textContent='고립감'; $('#vMor').textContent=Math.round(S.isolation); bar($('#barMor'),S.isolation,'var(--red)'); }
+  else { $('#lMor').textContent='사기'; $('#vMor').textContent=Math.round(S.morale); bar($('#barMor'),S.morale,'var(--amber)'); }
+  $('#pStatus').textContent = S.bitten ? `물린 상처 (${S.bitten}일째)` : '';
+  const vax = clamp(Math.round(S.day/S.target*100),0,100);
+  const r=$('#rBody');
+  const lead = S.role==='leader';
+  const key = [S.route,S.role,S.power.light,S.power.vent,S.power.heat,S.ration,S.gather,powerCost('vent'),powerCost('heat')].join('|');
+  const stat=(id,label)=>`<div class="stat"><div class="row"><span>${label}</span><b id="v_${id}"></b></div><div class="bar" id="b_${id}"></div></div>`;
+  const kv=(id,label)=>`<div class="kv"><span>${label}</span><b id="v_${id}"></b></div>`;
+  if(r.dataset.key!==key){
+    r.dataset.key=key;
+    if(S.route==='shelter'){
+      $('#rTitle').textContent='쉘터 현황';
+      const tg=(k,label)=>`<button class="toggle" data-p="${k}" aria-pressed="${S.power[k]}" ${lead?'':'disabled'}>${label} ${powerCost(k)}</button>`;
+      r.innerHTML = kv('pop','사람')+kv('food','식량')+kv('water','물')+kv('pow','전력')+`
+        <div class="toggles">${tg('light','조명')}${tg('vent','환기')}${tg('heat','난방')}</div>
+        <div class="toggles">
+          <button class="toggle" id="tRation" aria-pressed="${S.ration==='half'}" ${lead?'':'disabled'}>배급 절반</button>
+          <button class="toggle" id="tGather" aria-pressed="${S.gather}" ${lead?'':'disabled'}>저녁 모임</button>
+        </div>
+        <p class="hint">${lead?'전력과 배급, 모임은 리더인 당신이 정합니다.':'전력과 배급은 리더가 정합니다. 신뢰도를 쌓으면 리더가 될 수 있어요.'}</p>`+stat('noise','소음')+stat('trust','신뢰도')+stat('vax','백신 진행도');
+      r.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{ const k=b.dataset.p; if(!S.power[k] && powerUsed()+powerCost(k)>SUPPLY){ b.textContent='전력 부족'; setTimeout(()=>{ r.dataset.key=''; render(); },700); return; } S.power[k]=!S.power[k]; log(`${({light:'조명',vent:'환기',heat:'난방'})[k]}을 ${S.power[k]?'켰다':'껐다'}.`); render(); });
+      $('#tRation').onclick=()=>{ S.ration=S.ration==='half'?'full':'half'; log(S.ration==='half'?'배급을 절반으로 줄였다.':'배급을 정량으로 되돌렸다.'); render(); };
+      $('#tGather').onclick=()=>{ S.gather=!S.gather; log(S.gather?'저녁 모임을 다시 열기로 했다.':'저녁 모임을 멈췄다.'); render(); };
+    } else if(S.route==='solo'){
+      $('#rTitle').textContent='은신처';
+      r.innerHTML = kv('solo','혼자 지낸 날')+kv('sfood','식량')+kv('water','물')+kv('helps','몰래 도운 횟수')+stat('noise','소음')+stat('vax','백신 진행도')+
+        `<p class="hint">고립감이 100이 되면 버틸 수 없어요. 사람을 만나면 줄어들지만, 몰래 돕는 것으로는 줄지 않아요.</p>`;
+    } else {
+      $('#rTitle').textContent='현황'; r.innerHTML='<p class="hint">아직 머물 곳이 없습니다.</p>';
+    }
+  }
+  const set=(id,t)=>{ const e=$('#v_'+id); if(e) e.textContent=t; };
+  const sb=(id,v,c)=>{ const e=$('#b_'+id); if(e) bar(e,v,c); };
+  set('pop',S.pop+'명'); set('food',days()+'일분'); set('water',Math.round(S.water)+'통'); set('pow',powerUsed()+' / '+SUPPLY);
+  set('solo',S.soloDays+'일'); set('sfood',Math.floor(S.soloFood)+'일분'); set('helps',S.helps+'번');
+  set('noise',Math.round(S.noise)); set('trust',Math.round(S.trust)); set('vax',vax+'%');
+  sb('noise',S.noise,S.noise>=60?'var(--red)':'var(--teal)'); sb('trust',S.trust,'var(--green)'); sb('vax',vax,'var(--amber)');
+}
+
+/* ---------- scene drawing ---------- */
+const cv=$('#cv'), cx=cv.getContext('2d');
+let cut=-1;
+const CUTS=[
+  {t:'서울, 지하철 연장 공사 현장. 굴착기가 아무도 닿지 않았던 깊은 지층을 뚫었다.', d:drawCut0},
+  {t:'그 안에서 잠들어 있던 바이러스가 깨어났다. 감염은 공사 인부들에게서 시작해 도시 전체로 번졌다.', d:drawCut1},
+  {t:'살아남은 사람들은 빛을 들고 지하철역으로 내려갔다. 이것은 그중 한 사람의 이야기다.', d:drawCut2}
+];
+function drawCut0(t){
+  px(cx,0,0,320,40,'#8fb6cf'); px(cx,0,40,320,140,'#5a4636');
+  for(let i=0;i<6;i++) px(cx,0,60+i*20,320,2,'#4c3a2d');
+  px(cx,0,150,320,30,'#2c2230');
+  const glow = 0.5+0.5*Math.sin(t*3);
+  px(cx,150,140,40,8,`rgba(150,90,200,${0.4+glow*0.4})`); px(cx,160,136,20,16,`rgba(190,120,230,${0.3+glow*0.4})`);
+  px(cx,166,40,8,100,'#7a7466'); px(cx,150,20,40,20,'#c97d12'); px(cx,154,24,10,8,'#2b3944'); px(cx,140,36,60,4,'#3d3430');
+  px(cx,164,128,12,10,'#9a9a9a');
+}
+function drawCut1(t){
+  px(cx,0,0,320,120,'#6b2a2a'); px(cx,0,90,320,30,'#4a1f22');
+  const bl=[[10,40,30],[45,25,25],[75,55,35],[115,20,30],[150,45,40],[195,30,28],[228,50,36],[268,35,40]];
+  bl.forEach(([x,h,w])=>{ px(cx,x,120-h-40,w,h+40,'#24181c'); for(let y=125-h-36;y<110;y+=8) for(let xx=x+4;xx<x+w-4;xx+=8) if(((xx+y)>>3)%3) px(cx,xx,y,2,3,'#8a3a2a'); });
+  px(cx,0,120,320,60,'#2e2a2a');
+  for(let i=0;i<14;i++){ const x=(i*23+Math.floor(t*6))%330-10; drawPerson(cx,x,150+(i%3)*6,{skin:'#8fa37a',shirt:'#3f4a3c',pants:'#2b2b2b',hair:'#333'},true); }
+}
+function drawCut2(t){
+  px(cx,0,0,320,70,'#1c2440'); px(cx,0,70,320,6,'#3a3a3a'); px(cx,0,76,320,104,'#3a2e26');
+  px(cx,110,52,100,18,'#2a7682'); px(cx,118,56,84,10,'#1d5560');
+  px(cx,120,76,80,104,'#1a1a1a');
+  for(let i=0;i<12;i++) px(cx,124+i*6,80+i*8,80-i*12>8?80-i*12:8,4,'#6a6458');
+  const g=0.7+0.3*Math.sin(t*2);
+  px(cx,140,150,40,30,`rgba(240,170,70,${0.35*g})`); px(cx,152,160,16,20,`rgba(255,200,110,${0.6*g})`);
+  drawPerson(cx,156,128,{skin:'#e0ac7e',shirt:'#c97d12',pants:'#2b3944',hair:'#1f1a17'},false);
+  px(cx,161,131,3,1,'#ffe39a');
+  for(let i=0;i<40;i++){ const x=(i*37+Math.floor(t*40))%320, y=(i*13+Math.floor(t*90))%70; px(cx,x,y,1,3,'#7f9fbf'); }
+}
+
+function drawStation(time){
+  const s=season(S.day), ph=S.phase, shelter=S.route==='shelter', solo=S.route==='solo';
+  const sky=['#e7b07a','#8cc0de','#d9875a','#1a2240'][ph];
+  px(cx,0,0,320,36,s==='장마'&&ph<3?'#6f8394':sky);
+  const bcol=ph===3?'#141a28':'#3b4652';
+  [[0,14,30],[34,8,22],[60,18,26],[200,10,30],[236,4,24],[264,16,34],[300,9,20]].forEach(([x,y,w])=>{ px(cx,x,y,w,36-y,bcol); for(let yy=y+3;yy<34;yy+=5) for(let xx=x+3;xx<x+w-2;xx+=6) px(cx,xx,yy,2,2, ph===3?((xx*7+yy)%5?'#1e2638':'#c9a24a'):'#5a6674'); });
+  px(cx,0,34,320,146,'#46372c');
+  px(cx,0,34,320,4,s==='겨울'?'#e8eef2':'#3a3a3a');
+  px(cx,14,26,40,8,'#2a7682'); px(cx,18,28,32,4,'#1d5560');
+  px(cx,18,38,56,74,'#262422');
+  for(let i=0;i<12;i++) px(cx,20+i*4,38+i*6,8,6,'#7a7466');
+  px(cx,70,62,234,50,'#cfc8b4'); for(let x=70;x<304;x+=6) px(cx,x,62,1,46,'#bdb59f'); for(let y=62;y<108;y+=6) px(cx,70,y,234,1,'#bdb59f');
+  px(cx,70,108,234,4,'#8d8572');
+  px(cx,284,112,16,12,'#7a7466');
+  px(cx,36,122,268,38,'#aaa38f'); for(let x=36;x<304;x+=6) px(cx,x,122,1,34,'#9a937f');
+  px(cx,36,156,268,4,'#7d7664'); px(cx,36,160,268,14,'#2a2622'); px(cx,36,166,268,1,'#8a8a8a'); px(cx,36,170,268,1,'#8a8a8a');
+  px(cx,304,126,14,48,'#0c0c0c');
+  if(s==='장마'){ const lv=2+Math.floor(clamp((S.day-91)/40,0,1)*18); px(cx,36,174-lv,282,lv,'rgba(64,140,160,0.75)'); }
+  const pal=(i)=>palette(S.seed+i*977);
+  if(shelter){
+    const n=Math.min(S.pop,12);
+    for(let i=0;i<n;i++){ const x=86+i*17, bob=(ph===2 && S.gather && Math.floor(time*4+i)%2)?-1:0; drawPerson(cx,x,98+bob,i===0?palette(S.seed):pal(i),false); }
+    px(cx,88,94,1,2,'#f0ad45');
+  }
+  if(solo){ px(cx,250,152,14,4,'#7a5b3a'); drawPerson(cx,268,146,palette(S.seed),false); px(cx,270,142,1,2,'#f0ad45'); }
+  if(S.route==='outside'){ drawPerson(cx,40,24,palette(S.seed),false); }
+  let zc = S.noise>=90?4: S.noise>=60?3: S.noise>=30?1:0; if(s==='장마') zc=Math.max(zc,2);
+  for(let i=0;i<zc;i++){ const x=i<2? 60+i*9 : 26+(i-2)*8, y=i<2?24:44+(i-2)*12; drawPerson(cx,x,y,{skin:'#8fa37a',shirt:'#4b5a48',pants:'#2d332a'},true); }
+  const lightOn = shelter ? S.power.light : false;
+  if((shelter && !S.power.light) || (solo && ph===3)){ drawPerson(cx,306,146,{skin:'#7d8f6c',shirt:'#3b4637',pants:'#252a22'},true); drawPerson(cx,312,150,{skin:'#7d8f6c',shirt:'#3b4637',pants:'#252a22'},true); }
+  if(s==='장마' && ph<3){ for(let i=0;i<46;i++){ const x=(i*37+Math.floor(time*50))%320, y=(i*13+Math.floor(time*110))%34; px(cx,x,y,1,3,'#b8d3e3'); } }
+  if(s==='겨울'){ for(let i=0;i<30;i++){ const x=(i*41+Math.floor(time*8))%320, y=(i*17+Math.floor(time*14))%34; px(cx,x,y,1,1,'#ffffff'); } }
+  const dark=[0.12,0,0.28,0.55][ph] + (shelter && !S.power.light ? 0.25 : 0) + (solo ? 0.2 : 0);
+  px(cx,0,36,320,144,`rgba(8,10,20,${Math.min(0.85,dark)})`);
+  if(ph===3) px(cx,0,0,320,36,'rgba(8,10,20,0.35)');
+  const lamps = lightOn ? [[100,63],[150,63],[200,63],[250,63],[80,123],[140,123],[200,123],[260,123]] : solo ? [[262,123]] : [];
+  lamps.forEach(([x,y])=>{ px(cx,x-10,y+1,22,18,'rgba(255,190,90,0.16)'); px(cx,x-5,y+1,12,10,'rgba(255,200,110,0.22)'); px(cx,x,y,2,2,'#ffd27a'); });
+  if(S.bitten){ cx.strokeStyle='rgba(178,58,72,0.6)'; cx.lineWidth=4; cx.strokeRect(2,2,316,176); }
+}
+function draw(time){
+  if(cut>=0){ CUTS[cut].d(time); return; }
+  if(!S || !S.started){ drawTitle(time); return; }
+  drawStation(time);
+}
+function drawTitle(time){
+  px(cx,0,0,320,180,'#141b22');
+  px(cx,0,120,320,60,'#1f2a33'); px(cx,0,150,320,2,'#555'); px(cx,0,158,320,2,'#555');
+  for(let i=0;i<8;i++){ const x=20+i*40; px(cx,x,40,2,2,'#ffd27a'); px(cx,x-12,42,26,24,'rgba(255,190,90,0.10)'); }
+}
+
+/* ---------- loop ---------- */
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(0.1,(now-last)/1000); last=now;
+  const time=now/1000;
+  if(S && S.started && !S.ended && !S.paused && !S.event && cut<0){
+    const sp = S.skip ? 48 : S.speed;
+    S.t += dt*sp;
+    S.noise = Math.max(0, S.noise - dt*sp*0.22);
+    while(S.t>=DAY && !S.event && !S.ended){ S.t-=DAY; S.phase=-1; newDay(); }
+    const ph=Math.floor(S.t/(DAY/4));
+    if(ph!==S.phase && !S.ended){ S.phase=ph; onPhase(ph); }
+    if(Math.floor(now/250)!==Math.floor((now-dt*1000)/250)) render();
+  }
+  draw(time);
+  requestAnimationFrame(frame);
+}
+
+/* ---------- controls ---------- */
+function setSkip(){ $('#bSkip').setAttribute('aria-pressed', S && S.skip ? 'true':'false'); }
+$('#bPause').onclick=()=>{ if(!S) return; S.paused=!S.paused; $('#bPause').textContent=S.paused?'계속':'멈춤'; $('#bPause').setAttribute('aria-pressed',S.paused); };
+document.querySelectorAll('.spd').forEach(b=>b.onclick=()=>{ if(!S) return; S.speed=+b.dataset.s; S.skip=false; setSkip(); document.querySelectorAll('.spd').forEach(x=>x.setAttribute('aria-pressed', x===b)); });
+$('#bSkip').onclick=()=>{ if(!S) return; S.skip=!S.skip; setSkip(); };
+document.addEventListener('keydown',e=>{ if(e.code==='Space' && S && S.started && document.activeElement.tagName!=='INPUT' && !S.event){ e.preventDefault(); $('#bPause').click(); } });
+
+$('#bStart').onclick=start; $('#iName').addEventListener('keydown',e=>{ if(e.key==='Enter') start(); });
+function start(){
+  const name=($('#iName').value.trim()||'?').slice(0,8);
+  S=newState(name); $('#rBody').dataset.key='';
+  drawPortrait($('#pc'), S.seed);
+  $('#ovStart').hidden=true;
+  log(`${name}, 무너진 서울에서 눈을 떴다.`);
+  render();
+  cut=0; showCut();
+}
+function showCut(){
+  $('#ovCut').hidden=false;
+  $('#cutText').innerHTML = esc(CUTS[cut].t) + '<small>화면을 누르거나 Enter를 눌러 넘기기</small>';
+}
+function nextCut(){
+  if(cut<0) return;
+  cut++;
+  if(cut>=CUTS.length){ cut=-1; $('#ovCut').hidden=true; S.started=true; S.phase=0; render(); queue(EV.found()); return; }
+  showCut();
+}
+$('#ovCut').addEventListener('click',nextCut);
+document.addEventListener('keydown',e=>{ if(cut>=0 && (e.key==='Enter'||e.key===' ')){ e.preventDefault(); nextCut(); } });
+
+requestAnimationFrame(frame);
+$('#iName').focus();
+})();
+</script>
+</body>
+</html>
