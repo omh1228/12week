@@ -235,9 +235,9 @@ function newDay(){
   if(s!==prev){ log(`${s}이 왔다.` + ({장마:' 비가 그치지 않는다.',폭염:' 지하에도 열기가 내려온다.',가을:' 낙엽이 발소리를 키운다.',겨울:' 눈 위에 발자국이 남는다.'}[s]||'')); S.monsoonNight=false; }
   if(S.route==='shelter'){
     const need = dailyNeed();
-    if(S.food >= need){ S.food -= need; S.hp += S.ration==='half'?2:7; if(S.ration==='half') S.morale -= 2; }
+    if(S.food >= need){ S.food -= need; S.hp += S.ration==='half'?2:7; if(S.ration==='half') S.morale -= 1; }
     else { S.food = 0; S.hp -= 15; S.morale -= 5; log('식량이 바닥나 모두가 굶었다.'); }
-    S.food += S.alive.scout||S.alive.soldier ? 4 : 2;
+    S.food += S.alive.scout||S.alive.soldier ? 6 : 3;
     S.water += (s==='장마'?5:3) - S.pop*0.4;
     if(S.water<0){ S.water=0; S.hp-=10; }
     if(!S.power.light) S.morale -= 3;
@@ -248,7 +248,7 @@ function newDay(){
   } else if(S.route==='solo'){
     S.soloDays++;
     if(S.soloFood>=1){ S.soloFood -= 1; S.hp += 6; } else { S.hp -= 15; log('먹을 것이 없어 하루를 굶었다.'); }
-    S.water = Math.max(0, S.water + (s==='장마'?2:0.5) - 0.6);
+    S.water += (s==='장마'?2:0.5) - 0.6; if(S.water<0){ S.water=0; S.hp-=10; }
     S.isolation += 1;
     if(s==='겨울') S.hp -= 2;
   }
@@ -262,6 +262,8 @@ function clampAll(){
   S.trust=clamp(S.trust,0,100); S.pop=Math.max(1,S.pop); S.noise=clamp(S.noise,0,100); S.food=Math.max(0,S.food); S.soloFood=Math.max(0,S.soloFood); S.water=Math.max(0,S.water);
 }
 function bite(p){ if(!S.bitten && rnd()<p){ S.bitten=S.day; return true; } return false; }
+function loseOne(){ if(S.pop<=1) return ''; const named=NPCS.filter(n=>n.id!=='leader' && S.alive[n.id]); const nameless=Math.max(0, S.pop-1-NPCS.filter(n=>S.alive[n.id]).length); S.pop-=1; if(named.length && rnd()*(named.length+nameless) < named.length){ const n=named[Math.floor(rnd()*named.length)]; S.alive[n.id]=false; return n.name; } return ''; }
+function lostText(who){ return who ? ` ${who}을(를) 잃었다.` : ' 한 사람을 잃었다.'; }
 
 function onPhase(ph){
   if(S.event||S.ended) return;
@@ -289,14 +291,14 @@ const POOL = [
   {id:'wound', when:1, route:'shelter', w:2, once:true, cond:()=>S.day>=8 && S.alive.scout},
   {id:'newcomers', when:0, route:'shelter', w:1, cd:15, cond:()=>S.pop<20},
   {id:'theft', when:3, route:'shelter', w:3, cond:()=>S.food/Math.max(1,dailyNeed())<3 || S.morale<40},
-  {id:'song', when:2, route:'shelter', w:2},
-  {id:'wedding', when:0, route:'shelter', w:2, once:true, cond:()=>S.day>=30 && S.morale>=50},
-  {id:'sample', when:0, route:'shelter', w:2, cond:()=>S.day>=60 && !S.sample && S.hp>=50},
+  {id:'song', when:2, route:'shelter', w:2, cond:()=>S.alive.heart},
+  {id:'wedding', when:0, route:'shelter', w:2, once:true, cond:()=>S.day>=30 && S.morale>=50 && S.alive.hands && S.alive.soldier},
+  {id:'sample', when:0, route:'shelter', w:2, cond:()=>S.day>=60 && !S.sample && S.hp>=50 && S.alive.medic},
   {id:'forage', when:1, route:'solo', w:3, cd:2},
   {id:'wanderer', when:0, route:'solo', w:2},
   {id:'ghost', when:3, route:'solo', w:3, cond:()=>S.isolation>=40},
   {id:'voices', when:3, route:'solo', w:2, cond:()=>S.isolation>=70},
-  {id:'patrol', when:0, route:'solo', w:1, cond:()=>S.soloDays>=10},
+  {id:'patrol', when:0, route:'solo', w:1, cond:()=>S.soloDays>=10 && S.alive.soldier},
   {id:'radio', when:2, route:'solo', w:1}
 ];
 function randomEvent(ph){
@@ -315,7 +317,7 @@ const EV = {
     {label:'아무도 믿을 수 없다. 혼자 살아남는다', act:()=>{ S.done.found=true; S.route='solo'; log('쉘터를 등지고 버려진 승강장 끝에 혼자 자리를 잡았다.'); return '불빛을 뒤로하고 다른 역으로 내려갔다. 선로 끝 기계실이 오늘부터 나의 은신처다.'; }}
   ]}),
   scout: () => ({ title:'탐색대 모집', text:`식량이 ${days()}일분 남았다. 한태오가 지상 마트로 나갈 사람을 찾는다.`, choices:[
-    {label:'지원한다', act:()=>{ S.hp-=12; S.noise+=5; const g=10+Math.floor(rnd()*10); S.food+=g; S.trust+=6; if(bite(0.08)){ log('탐색에서 돌아오는 길, 팔에서 이빨 자국을 발견했다. 아무에게도 말하지 않았다.'); return `식량 ${g}배급을 챙겨 돌아왔다. 그런데 돌아오는 길에 팔에 이빨 자국이 남았다. 아무도 보지 못했다.`; } log(`탐색대로 나가 식량 ${g}배급을 구해 왔다.`); return `무사히 돌아왔다. 식량 ${g}배급을 구했고, 사람들이 당신을 다시 보기 시작했다.`; }},
+    {label:'지원한다', act:()=>{ S.hp-=12; S.noise+=5; const g=10+Math.floor(rnd()*10); S.food+=g; S.trust+=6; if(bite(0.05)){ log('탐색에서 돌아오는 길, 팔에서 이빨 자국을 발견했다. 아무에게도 말하지 않았다.'); return `식량 ${g}배급을 챙겨 돌아왔다. 그런데 돌아오는 길에 팔에 이빨 자국이 남았다. 아무도 보지 못했다.`; } log(`탐색대로 나가 식량 ${g}배급을 구해 왔다.`); return `무사히 돌아왔다. 식량 ${g}배급을 구했고, 사람들이 당신을 다시 보기 시작했다.`; }},
     {label:'남아서 쉘터 일을 돕는다', act:()=>{ S.hp+=3; S.trust+=2; return '대합실의 무너진 선반을 고치며 하루를 보냈다.'; }}
   ]}),
   wound: () => ({ title:'숨겨진 상처', text:'탐색에서 돌아오는 길, 윤재하의 종아리에 이빨 자국이 보였다. 본 사람은 당신뿐이다. “사흘만… 사흘만 모른 척해줘.”', choices:[
@@ -324,15 +326,15 @@ const EV = {
     {label:'함께 선로로 떠난다', act:()=>{ S.route='solo'; S.pop-=1; S.alive.scout=false; S.soloFood=6; S.isolation=10; log('윤재하와 함께 선로를 따라 쉘터를 떠났다. 세 번째 밤, 그를 묻어주었다.'); return '둘은 선로를 따라 걸었다. 세 번째 밤, 당신은 그를 묻어주었다. 이제 혼자다.'; }}
   ]}),
   turned: () => ({ title:'대합실의 비명', text:'새벽, 대합실 구석에서 비명이 울렸다. 윤재하였던 것이 일어나 있었다.', choices:[
-    {label:'사람들을 깨워 함께 막는다', act:()=>{ S.morale-=25; S.pop-=2; S.alive.scout=false; S.noise+=30; let out=''; if(rnd()<0.5){ S.trust-=40; out=' 누군가 당신이 알고 있었다고 말했다.'; log('윤재하의 상처를 숨긴 사실이 드러났다.'); } else log('윤재하가 변이해 두 사람을 잃었다.'); if(S.trust<20 && S.route==='shelter'){ return expel('비밀을 지킨 대가로 쉘터에서 쫓겨났다.'); } return '두 사람을 잃었다.'+out; }}
+    {label:'사람들을 깨워 함께 막는다', act:()=>{ S.morale-=25; S.pop-=1; S.alive.scout=false; const who2=loseOne(); S.noise+=30; let out=''; if(rnd()<0.5){ S.trust-=40; out=' 누군가 당신이 알고 있었다고 말했다.'; log('윤재하의 상처를 숨긴 사실이 드러났다.'); } log(who2?`윤재하가 변이해 그와 ${who2}을(를) 잃었다.`:'윤재하가 변이해 두 사람을 잃었다.'); if(S.trust<20 && S.route==='shelter'){ return expel('비밀을 지킨 대가로 쉘터에서 쫓겨났다.'); } return (who2?`윤재하와 ${who2}을(를) 잃었다.`:'두 사람을 잃었다.')+out; }}
   ]}),
   newcomers: () => ({ title:'셔터를 두드리는 소리', text:'모녀로 보이는 두 사람이 셔터 밖에서 문을 두드린다. 식량은 '+days()+'일분 남았다.', choices:[
     {label:'받아들인다', act:()=>{ S.pop+=2; S.morale+=4; S.trust+=3; log('셔터 밖의 두 사람을 받아들였다.'); return '아이가 대합실을 신기한 듯 둘러보았다. 먹여야 할 입이 둘 늘었다.'; }},
     {label:'돌려보낸다', act:()=>{ S.morale-=4; log('셔터 밖의 두 사람을 돌려보냈다.'); return '두드리는 소리가 멎었다. 그날 밤 대합실은 유난히 조용했다.'; }}
   ]}),
-  theft: () => ({ title:'비어 있는 식량 상자', text:'아침에 세어 보니 식량 상자 하나가 비어 있다. 범인은 요리사 옆자리에서 자던 청년이다.', choices:[
-    {label:'모두 앞에서 책임을 묻는다', act:()=>{ S.morale-=6; S.trust+=4; S.food-=2; log('식량 도둑에게 모두 앞에서 책임을 물었다.'); return '청년은 고개를 숙였다. 규칙은 지켜졌지만 분위기는 차가워졌다.'; }},
-    {label:'조용히 넘어간다', act:()=>{ S.morale+=2; S.trust-=3; S.food-=4; return '아무 일도 없었던 것처럼 하루가 시작됐다. 상자는 여전히 비어 있다.'; }}
+  theft: () => ({ title:'비어 있는 식량 상자', text:'아침에 세어 보니 식량 상자 하나가 비어 있다. 범인은 대합실 구석에서 자던 청년이다.', choices:[
+    {label:S.role==='leader'?'모두 앞에서 책임을 묻는다':'리더에게 알린다', act:()=>{ S.morale-=6; S.trust+=4; S.food-=2; log('식량 도둑에게 모두 앞에서 책임을 물었다.'); return '청년은 고개를 숙였다. 규칙은 지켜졌지만 분위기는 차가워졌다.'; }},
+    {label:S.role==='leader'?'조용히 넘어간다':'모른 척한다', act:()=>{ S.morale+=2; S.trust-=3; S.food-=4; return '아무 일도 없었던 것처럼 하루가 시작됐다. 상자는 여전히 비어 있다.'; }}
   ]}),
   song: () => ({ title:'저녁의 노래', text:'박순례가 대합실에서 낮게 노래를 부르기 시작한다. 사람들이 하나둘 따라 부른다.', choices:[
     {label:'함께 부른다', act:()=>{ S.morale+=8; S.noise+=15; log('대합실에서 다 함께 노래를 불렀다.'); return '오랜만에 웃음소리가 났다. 출입구 쪽에서 무언가 긁는 소리도 들렸다.'; }},
@@ -347,17 +349,17 @@ const EV = {
     {label:'아직은 때가 아니다', act:()=>'서지안은 지도를 접었다. “언젠가는 가야 해요.”' }
   ]}),
   raid: () => ({ title:'습격', text:'소음을 따라 몰려든 좀비들이 출입구 셔터를 밀어붙인다.', choices:[
-    {label:'큰 소리로 멈추게 한다', act:()=>{ S.hp-=15; S.noise=60; const lost = S.route==='shelter' && rnd()<0.4; if(lost){ S.pop-=1; S.morale-=8; } log('습격 때 큰 소리로 좀비를 멈추게 했다.'+(lost?' 한 사람을 잃었다.':'')); return '좀비들이 3초 동안 굳었다. 그 사이 셔터를 내렸지만, 곧 세 배가 몰려왔다.'+(lost?' 한 사람이 돌아오지 못했다.':''); }},
+    {label:'큰 소리로 멈추게 한다', act:()=>{ S.hp-=15; S.noise=60; const lost = S.route==='shelter' && S.pop>1 && rnd()<0.4; let who=''; if(lost){ who=loseOne(); S.morale-=8; } log('습격 때 큰 소리로 좀비를 멈추게 했다.'+(lost?lostText(who):'')); return '좀비들이 3초 동안 굳었다. 그 사이 셔터를 내렸지만, 곧 세 배가 몰려왔다.'+(lost?(who?` ${who}이(가) 돌아오지 못했다.`:' 한 사람이 돌아오지 못했다.'):''); }},
     {label:'물을 뿌려 출입구를 막는다', act:()=>{ S.water=Math.max(0,S.water-10); S.hp-=8; S.noise=50; log('물을 뿌려 습격을 막아냈다.'); return '물을 피해 좀비들이 물러났다. 식수 통이 가벼워졌다.'; }}
   ]}),
   monsoon: () => ({ title:'장마의 밤', text:'비를 피한 지상 좀비들이 출입구로 몰려 내려온다. 갓 내려온 것들이라 조명을 무서워하지 않는다. 승강장에는 물이 차오른다.', choices:[
     {label:'마실 물을 출입구에 뿌린다', act:()=>{ S.water=Math.max(0,S.water-15); S.noise-=20; log('장마의 밤, 마실 물로 출입구를 지켰다.'); return '좀비들이 물러났다. 장마가 끝나기 전에 식수가 버틸지 모르겠다.'; }},
     {label:'사람들을 가장 깊은 승강장으로 옮긴다', act:()=>{ S.noise-=30; S.hp-=10; log('장마의 밤, 모두를 깊은 승강장으로 옮겼다.'); return '소리는 멀어졌지만 발목까지 물이 찼다.'; }},
-    {label:'지친 경비를 그대로 세운다', act:()=>{ S.hp-=12; const l=rnd()<0.3; if(l){ S.pop-=1; S.morale-=10; } log('장마의 밤, 출입구를 지켜냈다.'+(l?' 경비 한 명을 잃었다.':'')); return l?'새벽에 교대하러 갔을 때, 경비는 자리에 없었다.':'출입구는 지켜졌다. 경비는 그대로 쓰러져 잠들었다.'; }}
+    {label:'지친 경비를 그대로 세운다', act:()=>{ S.hp-=12; const l=S.pop>1 && rnd()<0.3; let who=''; if(l){ who=loseOne(); S.morale-=10; } log('장마의 밤, 출입구를 지켜냈다.'+(l?lostText(who):'')); return l?(who?`새벽에 교대하러 갔을 때, ${who}은(는) 자리에 없었다.`:'새벽에 교대하러 갔을 때, 경비는 자리에 없었다.'):'출입구는 지켜졌다. 경비는 그대로 쓰러져 잠들었다.'; }}
   ]}),
   dark: () => ({ title:'꺼진 조명', text:'조명이 꺼진 선로 쪽에서 무언가 기어 오는 소리가 난다. 지하 좀비들은 빛을 피하지만, 지금은 어둠뿐이다.', choices:[
     {label:'손전등을 들고 쫓아낸다', act:()=>{ S.hp-=8; const b=bite(0.06); log('손전등으로 선로의 좀비를 쫓아냈다.'); return b?'빛에 놀라 물러났지만, 한 마리가 손등을 물었다.':'빛을 비추자 그것들은 비명을 지르며 어둠 속으로 물러났다.'; }},
-    {label:'오늘 밤만 환기를 끄고 조명을 켠다', act:()=>{ S.hp-=5; S.morale+=2; return '조명이 다시 켜졌다. 공기가 무거워졌다.'; }}
+    {label:'환기를 끄고 조명을 켠다', act:()=>{ S.power.vent=false; S.power.light=true; S.morale+=2; log('선로의 좀비를 막으려고 환기를 끄고 조명을 켰다.'); return '조명이 다시 켜지자 그것들은 어둠 속으로 물러났다. 대신 공기가 무거워졌다.'; }}
   ]}),
   nominate: () => ({ title:'리더의 부탁', text:'다리를 다친 강도윤이 당신을 부른다. “이제 네가 사람들을 이끌어줘.”', choices:[
     {label:'맡는다', act:()=>{ S.role='leader'; S.morale+=5; log('강도윤에게서 쉘터의 리더 자리를 넘겨받았다.'); return '이제 식량 배급, 전력 배분, 저녁 모임을 당신이 정한다. 오른쪽 현황판에서 조정할 수 있다.'; }},
